@@ -9,3 +9,4 @@ models/*.joblib
 .env.*
 .vscode/
 .idea/
+dist/

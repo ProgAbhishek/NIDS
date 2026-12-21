@@ -31,12 +31,17 @@ def partition(stem, size, digest):
     return df
 
 
-def load_data():
-    """Keep the existing split and check that both files use the same columns."""
-    train = partition(
+def load_training():
+    """Training and cross-validation need only the development partition."""
+    return partition(
         "train", 175341,
         "0ebd9eb06d53ae223fbe7948737985e851e00e9c20140508d653de4b1655fdd6",
     )
+
+
+def load_data():
+    """Keep the existing split and check that both files use the same columns."""
+    train = load_training()
     test = partition(
         "test", 82332,
         "7ec02e7e44d72bd265716b33fda0c7f2188b658e3a4ae1aa2c4b306134cd818c",
