@@ -10,3 +10,4 @@ models/*.joblib
 .vscode/
 .idea/
 dist/
+backend/*.sqlite3*

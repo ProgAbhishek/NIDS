@@ -1,12 +1,45 @@
 # Network Intrusion Detection System (NIDS)
 
-**UNSW-NB15 · Python · pandas · scikit-learn**
+**UNSW-NB15 · Python · scikit-learn · FastAPI**
 
 NIDS classifies recorded network flows as **normal** or **attack**. It compares logistic regression and random forest on UNSW-NB15, then saves the selected classifier together with its preprocessing steps. It works offline on flow records.
 
 [Explore the dataset](notebooks/01_data_exploration.ipynb) · [Preprocess the flows](notebooks/02_preprocessing.ipynb) · [Compare the models](notebooks/03_model_training.ipynb)
 
-## Run locally
+## Start the local API
+
+Use Python 3.12 and PowerShell from the project root. Extract the trusted [v1 model ZIP](https://github.com/ProgAbhishek/NIDS/releases/tag/v1.0.0) into `dist/NIDS-v1/` or build the bundle below. The folder must contain `schema.json`, `nids_model.joblib`, `example.csv` and `evaluation.json` directly.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [interactive API docs](http://127.0.0.1:8000/docs) or try these commands in a second PowerShell window.
+
+```powershell
+$api = "http://127.0.0.1:8000"
+$flow = Invoke-RestMethod "$api/sample/example"
+Invoke-RestMethod "$api/predict" -Method Post -ContentType "application/json" -Body ($flow | ConvertTo-Json)
+```
+
+| Route | Purpose |
+|---|---|
+| `GET /health` | Check that the model loaded |
+| `GET /model/info` | Inspect fields, categories, model version and decision threshold |
+| `GET /sample/example` | Get a synthetic flow ready for prediction |
+| `GET /sample/random?label=normal` | Return a test flow and its separate label. Accepts normal, attack or any. Requires local test.csv. |
+| `POST /predict` | Classify one JSON object with exactly 42 original fields |
+| `POST /predict/batch` | Classify a JSON array of 1 to 1,000 flows in order |
+| `GET /metrics` | Read the packaged benchmark results |
+| `GET /history?limit=20` | Read recent decisions, newest first |
+
+The API flags scores of 0.50 or higher for review. An unfamiliar category sets `unknown_category` to true. Invalid input returns HTTP 422. The service keeps the last 1,000 decisions in `backend/history.sqlite3` without storing raw inputs. It has no authentication and is intended for localhost only. Stop it with Ctrl+C.
+
+Run `.venv\Scripts\python.exe tests/verify_api.py` after the full evaluation workflow to compare the API with 1,000 saved scores. The test uses a temporary database and a separate local port.
+
+## Reproduce training locally
 
 Use Python 3.12 and PowerShell. From the project root, install the dependencies and create the data folder.
 
@@ -81,6 +114,7 @@ The forest scored higher on all three validation folds. These figures describe m
 
 ```text
 data/        Raw CSVs and processed arrays (local only)
+backend/     FastAPI routes, validation and local prediction history
 notebooks/   Data exploration, preprocessing and model training
 scripts/     Reproducible analysis and training code
 models/      Fitted transformers and selected classifier (local only)

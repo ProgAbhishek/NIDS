@@ -45,9 +45,9 @@ def read_flows(path, schema):
     return flows[fields]
 
 
-def predict(path, folder=HERE):
+def load_pipeline(folder):
+    """Check the bundle once when the CLI or API starts."""
     schema = json.loads((folder / "schema.json").read_text())
-    flows = read_flows(path, schema)
     model_path = folder / "nids_model.joblib"
     # This catches accidental file changes. Only load bundles from a trusted source.
     if hashlib.sha256(model_path.read_bytes()).hexdigest() != schema["model_sha256"]:
@@ -55,6 +55,13 @@ def predict(path, folder=HERE):
     if sklearn.__version__ != schema["sklearn"]:
         raise ValueError("Install the versions in requirements.txt before loading the model")
     model = joblib.load(model_path)
+    if list(model.feature_names_in_) != schema["features"] or list(model.classes_) != [0, 1]:
+        raise ValueError("The input schema or labels do not match the saved pipeline")
+    return model, schema
+
+
+def score_flows(flows, model, schema):
+    """Use the same decision rule and category warnings in both interfaces."""
     scores = model.predict_proba(flows)[:, 1]
     unknown = np.zeros(len(flows), dtype=bool)
     for field, known in schema["categories"].items():
@@ -65,6 +72,11 @@ def predict(path, folder=HERE):
         "prediction": np.where(scores >= schema["threshold"], "Attack", "Normal"),
         "unknown_category": unknown,
     })
+
+
+def predict(path, folder=HERE):
+    model, schema = load_pipeline(folder)
+    return score_flows(read_flows(path, schema), model, schema)
 
 
 if __name__ == "__main__":
