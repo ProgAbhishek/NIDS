@@ -51,8 +51,8 @@ The notebooks include saved outputs, so you can read the analysis on GitHub with
 Run these commands in PowerShell.
 
 ```powershell
-git clone https://github.com/ProgAbhishek/nids-unsw-nb15.git
-cd nids-unsw-nb15
+git clone https://github.com/ProgAbhishek/NIDS.git
+cd NIDS
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 New-Item -ItemType Directory -Force data/raw
