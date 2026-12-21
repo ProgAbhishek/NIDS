@@ -1,0 +1,38 @@
+~
+Glossary / Network terms
+#API and dashboard
+An application programming interface defines how programs exchange requests and responses. The dashboard is the screen a person uses to view results.
+#DNS and IP
+The Domain Name System looks up information about names. Internet Protocol addresses help deliver packets across networks. IPv4 and IPv6 are two versions of IP.
+#Ethernet and MAC
+Ethernet is a family of local networking technologies. A Media Access Control address identifies an interface on a local link. It can change and does not establish a person's identity.
+#Flow and packet
+A packet is a unit of network data. A flow groups related traffic over time. An exporter converts observations into records for storage or analysis.
+#HTTP, HTTPS and TLS
+Hypertext Transfer Protocol supports web requests and responses. HTTPS protects HTTP using Transport Layer Security, which encrypts data in transit and helps authenticate the server.
+#IDS, NIDS, HIDS and IPS
+An intrusion detection system raises alerts. Network sensors observe communications. Host sensors observe activity on a device. An intrusion prevention system can also intervene.
+#Protocol and port
+A protocol sets communication rules. A port is a transport number used to direct traffic to a software endpoint. Different transports can reuse a number.
+#TCP, UDP and ICMP
+Transmission Control Protocol delivers an ordered byte stream. User Datagram Protocol carries separate messages. Internet Control Message Protocol reports conditions such as delivery errors.
+#TTL and latency
+Time to live limits how far an IPv4 packet can travel through routers. Latency measures delay. Increasing the TTL field does not make a connection faster.
+~
+Glossary / Learning terms
+#Feature, label and inference
+A feature is a measured input. A label is the recorded answer for learning or evaluation. Inference is the act of applying a fitted model to inputs.
+#Mean and standard deviation
+The mean is the sum divided by the count. Standard deviation describes spread around that mean in the original units. Standardization measures distance from the mean in standard deviations.
+#Powers, logarithms and exp
+A power counts repeated multiplication for positive integer exponents. The base-two logarithm of 8 is 3 because 2 x 2 x 2 = 8. The function exp raises the number e, about 2.718, to a power. The natural logarithm ln reverses exp.
+#Model, parameter and threshold
+A model maps measurements to predictions. A parameter is a learned part of that mapping. A threshold is the cutoff used to turn a score into a decision.
+#Bias and variance
+Bias describes systematic error across repeated fits. Variance describes how much predictions change when the training sample changes. A very deep tree can be sensitive to small sample changes.
+#Precision, recall and F1
+Precision measures the correct fraction of alerts. Recall measures the detected fraction of attacks. F1 is their harmonic mean, which is low if either is very low.
+#ROC and AUC
+The receiver operating characteristic plots true positive rate against false positive rate. Area under this curve measures how well scores rank positives ahead of negatives, counting ties as half.
+#Prevalence and drift
+Prevalence is the fraction of actual positives in a population. Drift is a change over time in the data or the relationship between observations and outcomes.

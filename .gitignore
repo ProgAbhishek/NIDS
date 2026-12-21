@@ -1,0 +1,11 @@
+data/raw/
+data/processed/
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+tmp/
+models/*.joblib
+.env
+.env.*
+.vscode/
+.idea/

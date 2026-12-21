@@ -1,0 +1,321 @@
+Reading a network conversation
+You open a course website. The browser receives a large document in seconds. A sensor sees thousands of bytes arriving from a remote address. Should it raise an alert? Before answering, decide what the sensor can actually observe.
+#From names to endpoints
+DNS maps names to records such as IP addresses. A router forwards packets between networks using destination addresses. Inside a local network, a switch commonly forwards Ethernet frames using MAC addresses. Each address answers a different delivery question.
+A transport port helps the receiving system deliver data to the right socket. In the example below a client uses a temporary port. The server uses a conventional HTTPS port. A port suggests a service but cannot establish what the application actually did.
+@Client|Router|Web server
+#What changes along the path?
+A router replaces link-layer framing for the next hop. It also decreases the IPv4 time to live (TTL). Network address translation can replace an internal address and port with a public pair. A sensor outside that boundary may see several people as one address.
+Consider TCP from 192.0.2.5 port 51000 to 203.0.113.8 port 443. A reply reverses those endpoints. Recording the observation point and time helps match the two directions with other logs.
+?Two laptops share a public address. Can an external alert identify the student responsible? What other evidence would help?
+~
+Packets, layers and state
+Imagine putting a letter inside several envelopes. Each layer adds information useful to its peer. The receiver interprets those layers in reverse order. This process is called encapsulation.
+#Two maps of the same journey
+The OSI model names seven layers. The TCP/IP model groups related responsibilities. The correspondence is approximate because real applications often perform several functions themselves.
+|OSI layers|TCP/IP layer|Evidence at a sensor
+|7, 6, 5|Application|Service, message type if visible
+|4|Transport|Ports, TCP flags, sequence numbers
+|3|Internet|IP addresses, TTL, protocol
+|2, 1|Link|Frames, MAC addresses, signals
+#Reading the handshake
+TCP establishes state. The client sends SYN, the server replies SYN plus ACK, and the client acknowledges. Sequence numbers help put bytes back in order. Acknowledgements and retransmission allow recovery from loss. FIN signals the end of one sending direction. RST abruptly resets a connection.
+UDP sends independent datagrams. Applications can add reliability themselves, as QUIC does. ICMP carries control and diagnostic messages, including errors. It has types and codes instead of TCP or UDP ports.
+A sensor that sees only one direction may record many unanswered requests even when users receive their files. Verify visibility before interpreting missing replies as failed connections.
+?A browser used UDP on port 443. Why would a detector that expects a TCP handshake produce a misleading result?
+~
+Turning packets into flows
+A packet is one unit observed on a network. A flow summarizes related traffic over an interval. A typical five-tuple consists of source and destination IP addresses, source and destination ports, and transport protocol. Timeouts separate repeated uses of a tuple.
+#Build a record by hand
+Assume a bidirectional exporter pairs the forward and reverse tuples. It calls the first observed sender the source. For this exercise the byte count includes all observed IP bytes.
+|Elapsed time|Direction|Bytes
+|0.00 s|Client to server|100
+|0.25 s|Server to client|300
+|0.50 s|Client to server|100
+|1.00 s|Server to client|500
+The duration is 1.00 second. Two source packets carry 200 bytes. Two destination packets carry 800 bytes. The mean destination packet size is 400 bytes. Total throughput under this convention is 1,000 bytes per second, or 8,000 bits per second.
+#Where definitions matter
+An idle timeout closes a flow after a quiet period. An active timeout periodically exports a long conversation. Different policies change the duration and counts even when the packets are identical. A single packet may have zero observed duration, so the rate needs an explicit convention.
+A completed record includes the final reply. A detector asked to act at 0.50 seconds cannot use it. Training on complete records and scoring partial ones changes the problem.
+?At 0.50 seconds, how many destination bytes are available? What is the observed total byte rate so far?
+~
+What counts as an intrusion?
+A university file service distributes lecture recordings. One student downloads a large file. Another account transfers a similar amount of restricted material. Their flow summaries can look alike. Permission and context determine the security implications.
+#Three goals of protection
+Confidentiality limits disclosure to authorized people. Integrity protects information against improper change. Availability keeps services usable when needed. A leaked exam, an altered grade and an inaccessible registration portal illustrate the three goals.
+#From exposure to evidence
+An asset is something worth protecting. A threat is a potential source of harm. A vulnerability is a weakness that can contribute to that harm. Risk considers both likelihood and impact. A control reduces exposure or helps detect, respond to or recover from an event.
+@Observation|Alert|Investigation
+An observation records an event. A detector creates an alert when evidence meets a criterion. An analyst checks that evidence against other records before declaring an incident. A model label alone cannot establish intent, identity or damage.
+#Apply the distinction
+Suppose traffic triples during registration week. High volume is an observation. A service slowdown is evidence of an availability impact. Class schedules, error rates and server logs help distinguish expected demand from a security incident. Either way, users may need support.
+?An account reads a private file without permission but changes nothing. Which security goal is most directly affected?
+~
+Where a detector sits
+An intrusion detection system (IDS) examines events for evidence of suspicious activity. A network IDS observes communications. A host IDS examines endpoint evidence such as process starts, file changes and authentication records. Each has blind spots. [1]
+#A passive sensor
+@Network link|Traffic copy|NIDS sensor
+A switch mirror or network tap can provide a copy of traffic to a sensor. The original conversation continues independently. The sensor may miss packets when its input is overloaded. Its health statistics belong alongside its alerts.
+An inline intrusion prevention system (IPS) can intervene in forwarding. A mistaken decision there can interrupt legitimate work. A firewall enforces traffic policy, often using addresses, ports and connection state. Products may combine these roles.
+#Location changes the answer
+A campus gateway sees traffic crossing the boundary. Two computers on the same internal segment may communicate without crossing it. A host sensor can observe which process opened a connection but only on a monitored machine.
+TLS encryption can hide message content while leaving some timing, length and addressing information visible. Metadata can still be sensitive. Limit collection to authorized sources and restrict retention and access.
+#The scope of this project
+A flow classifier accepts structured flow records. A dashboard updating from stored examples demonstrates inference. Evidence of continuous monitoring would require an actual collection and feature extraction path.
+?A gateway has no record of an internal file transfer. Give two explanations consistent with a transfer having occurred.
+~
+Three ways to detect trouble
+A detector needs a reason to flag a flow. Consider three ways to assess the same burst of traffic from a laboratory computer.
+#Signature matching
+A signature specifies a recognizable pattern linked to a known concern. A match can provide a clear explanation. Coverage depends on the rules and the evidence visible to the sensor. A content rule cannot inspect plaintext hidden inside an encrypted payload.
+#Anomaly detection
+A baseline describes expected behaviour for a population and period. Suppose the lab usually transfers 10 to 30 MB per hour. A 300 MB hour deserves attention. A scheduled software update could explain it. A baseline built during holidays may perform poorly during term.
+#Supervised classification
+A classifier learns from examples with known labels. It may combine duration, service and packet counts to identify regions where training attacks were common. Its behaviour depends on the labeling process and the environments represented in training.
+|Approach|Key question|Main dependency
+|Signature|Does a rule match?|Maintained patterns
+|Anomaly|Is this unusual here?|Representative history
+|Supervised|Which class fits best?|Labeled examples
+These approaches can cooperate. An analyst might see a model score, a rule match and a maintenance calendar together. Check whether the signals use the same input before treating them as independent corroboration.
+?Why might a new backup job trigger an anomaly alert even if the software and users are authorized?
+~
+Inside UNSW-NB15
+UNSW Canberra generated this research dataset in a controlled environment combining normal activity with synthetic attack behaviour. The published training and testing tables have 175,341 and 82,332 records. Together they give the 257,673 rows in these partitions. [2]
+#Nine labels in the dataset
+These short descriptions explain the dataset vocabulary. They describe different kinds of behaviour, artifacts and objectives, so a single flow rarely proves a category on its own.
+|Family|Meaning|Evidence to consult
+|Fuzzers|Unexpected input variations|Application errors
+|Analysis|Mixed analysis activity|Dataset annotations
+|Backdoors|Hidden access mechanisms|Host audit records
+|DoS|Service disruption|Latency and failures
+|Exploits|Use of a weakness|Application and host logs
+|Generic|Broad cryptographic attacks|Dataset annotations
+|Reconnaissance|Information gathering|Connection history
+|Shellcode|Executable payload code|Endpoint telemetry
+|Worms|Self-propagating malware|Linked host events
+#Two possible learning tasks
+Binary classification merges these families into the positive class, attack. Normal is the negative class. Multiclass classification keeps family identity. It requires enough examples of each family and evaluation by class.
+A binary model can score well overall while missing a rare family. Preserve the original category separately for auditing. Giving that category to the model as input reveals the answer.
+?A detector catches every common attack but misses all worms. Which breakdown would reveal the problem?
+~
+Reading the feature dictionary
+Our dataset uses 42 inputs per flow. They summarize different kinds of evidence. Keep the feature names, units, direction conventions and observation windows together in a data dictionary. [2]
+|Field examples|What they describe|Interpretation risk
+|dur, proto, service|Time and traffic type|Unknown service
+|spkts, dpkts|Packets by direction|Missing return path
+|sbytes, dbytes|Bytes by direction|Counting conventions
+|sttl, dttl|IP lifetime fields|Route differences
+|sload, dload|Directional bit rates|Short durations
+|sjit, djit|Timing variability|Capture timing
+|synack, ackdat|TCP setup intervals|Other protocols
+|ct_srv_src|Service and source history|Missing context
+#History is a hidden dependency
+Two identical flows can receive different context counts if one occurs during a busy period. A single uploaded record usually cannot reconstruct the previous traffic. A future collector would need compatible history, ordering and reset rules.
+#A small audit
+Imagine a record with 200 source bytes and 800 destination bytes. The destination-to-source ratio is four. If source bytes are zero, the ratio is undefined. A separate missing indicator can distinguish that case from a genuine zero ratio.
+A TTL value may distinguish two lab machines very effectively. A model using it heavily could be recognizing the collection environment. Test performance on a separate environment before assigning a security interpretation.
+?Why is filling every missing history count with zero potentially misleading?
+~
+How a classifier learns
+Put one flow in each row of a table. The input columns form a matrix X. A separate vector y holds the known labels, with 1 for attack and 0 for normal. Each row is one example. The model learns a function that assigns a score to a new row.
+#Three different jobs
+@Training|Validation|Final test
+Training estimates model parameters. Validation compares choices such as tree depth and the alert threshold. The final test estimates performance after those choices are fixed. Repeatedly selecting a model using the final test gradually turns that test into validation data.
+#What is a useful baseline?
+Imagine 950 normal flows and 50 attacks. Always predicting normal yields 95% accuracy and detects zero attacks. A majority baseline exposes this trap. A simple learned baseline then asks whether a more complex algorithm earns its extra cost.
+#Learning versus remembering
+A model that associates each row identifier with its label might fit a training table perfectly. It has little basis for judging a new identifier. Generalization means retaining useful performance on unseen examples from the intended population.
+Unsupervised learning can group or score examples without attack labels. A small cluster might represent a rare legitimate service. Interpreting it requires context. This project plans to use supervised learning because its target labels are available.
+?A team compares twenty models on the same test set and publishes the best score. What has that set become?
+~
+Cleaning without leaking answers
+Leakage occurs when the model gains information that would be unavailable for a genuine prediction. The easiest example is attack_cat. A subtler example is fitting a transformation using tomorrow's data.
+#Define the evaluation boundary
+Remove target-derived fields from the inputs. Keep row identifiers separately for tracing. Inspect repeated records and related sessions before deciding how to split. If the question concerns new hosts, keep each host on one side where identifiers permit. For future traffic, prefer chronological separation when timestamps exist.
+#Learn transformations on training rows
+Suppose training durations are 2 and 4 seconds. Their mean is 3 and population standard deviation is 1. Standardization subtracts the mean and divides by the standard deviation. A held-out duration of 6 becomes (6 - 3) / 1 = 3. Including 6 in the mean would change what training sees.
+#Encode categories
+One-hot encoding gives each category a separate indicator. For an ordered list of TCP, UDP and ICMP, UDP becomes [0, 1, 0]. Ordinal encoding assigns integer codes. A tree can split those codes, although the numerical ordering may be arbitrary.
+The linear pipeline uses one-hot encoding and standardized numeric fields. The tree pipeline uses ordinal categories with an unknown code of -1. One option during training is to balance class weights. Weights change the contribution of examples during fitting. They cannot create evidence for a missing attack family. [3]
+?A validation record contains a new protocol. Why must the encoder preserve the same output columns used during training?
+~
+Logistic regression by hand
+Despite its name, logistic regression is commonly used for classification. It models the log odds of an outcome as a weighted sum of the inputs. The sigmoid function turns that sum into a score between zero and one.
+#A two-feature teaching model
+Let x be standardized duration and r be an indicator for a particular service. Use invented weights to make the calculation visible. These numbers have no operational meaning.
+|Quantity|Expression|Result
+|Linear score z|-2 + 0.8x + 1.2r|At x = 2, r = 1
+|Substitution|-2 + 1.6 + 1.2|0.8
+|Sigmoid p|1 / (1 + exp(-0.8))|0.690
+|Decision at 0.50|0.690 >= 0.50|Attack
+#Where do the weights come from?
+For an attack, the log loss is -ln(p). For a normal flow it is -ln(1 - p). At p = 0.69 these losses are about 0.37 and 1.17 respectively. Training seeks weights that reduce average loss, usually with a penalty that discourages very large coefficients.
+Holding other inputs fixed, raising x by one increases the log odds by 0.8. The odds multiply by exp(0.8), about 2.23. The probability change depends on the starting score.
+The decision boundary is linear in the supplied features. If duration matters only for one service, adding an interaction term can represent that dependency. Trees can discover such conditional patterns through successive splits.
+?What prediction does this example produce at a threshold of 0.75? Did the fitted weights change?
+~
+How a tree chooses a split
+A decision tree repeatedly divides training examples into groups. Each internal node asks a question. A terminal node, or leaf, stores class information. To predict, follow one path from the root to a leaf.
+#A balanced parent node
+Ten examples contain five attacks and five normal flows. A candidate duration split gives the groups below. A and N stand for attack and normal. All examples have equal weight.
+@Parent  5A / 5N|Left  1A / 4N|Right  4A / 1N
+#Gini impurity
+For attack fraction p, Gini impurity is 1 - p² - (1 - p)². A pure node scores zero. The balanced parent scores 0.50. The left child scores 1 - 0.04 - 0.64 = 0.32. The right child has the same impurity.
+Weight the child impurities by their sample fractions. Here the result is 0.5 x 0.32 + 0.5 x 0.32 = 0.32. The improvement is 0.50 - 0.32 = 0.18. A competing split with improvement 0.10 would lose under this criterion.
+#Entropy and information gain
+Binary entropy is -p log2(p) - (1 - p) log2(1 - p), treating a zero term as zero. The parent has one bit of entropy. Each child has about 0.722 bits. Information gain is the reduction, about 0.278 bits.
+Both criteria reward purer groups. A very small pure leaf can be unreliable, so a minimum leaf size helps limit memorization.
+?A split leaves both children exactly half attack and half normal. How much Gini improvement does it provide?
+~
+Why grow a forest?
+A single deep tree can change dramatically when a few training examples change. A Random Forest trains many different trees and averages their predictions. The benefit is greatest when their errors differ. [4]
+#Two sources of diversity
+Bootstrap sampling draws rows with replacement. A four-row sample might contain B, D, B, A. Row C is absent and can serve as an out-of-bag example for that tree. Random feature selection also limits which candidate inputs each split considers.
+#Follow one prediction
+In a scikit-learn forest, each tree contributes class probabilities from its leaf. The forest averages them. A simple majority of hard labels can give a different result.
+|Tree|Attack score|Hard class at 0.50
+|A|0.51|Attack
+|B|0.52|Attack
+|C|0.05|Normal
+|Mean|0.36|Normal
+The hard votes favour attack by two to one. The mean is (0.51 + 0.52 + 0.05) / 3 = 0.36. The low third score changes the decision.
+#What averaging cannot fix
+If every tree relies on a lab-specific artifact, their errors may be strongly correlated. Adding trees stabilizes the estimate but leaves the shared bias. Out-of-bag evaluation also leaves related flows in the same population. It cannot establish performance on a different network.
+?If every tree gives the same mistaken score, what happens to that score as you add more identical trees?
+~
+Measuring the right mistakes
+Suppose a held-out set contains 1,000 flows. Analysts know 100 are attacks. The model raises 110 alerts, of which 90 correspond to attacks. Place the known class in rows and the decision in columns. [5]
+|Actual class|Alert|No alert
+|Attack|90 true positives|10 false negatives
+|Normal|20 false positives|880 true negatives
+#Five views of one table
+Accuracy counts correct decisions. (90 + 880) / 1,000 = 97%. This tells us how often the system was right across this particular mix of traffic.
+Precision asks how many alerts were correct. 90 / (90 + 20) = 81.8%. An analyst investigating the queue should expect roughly one false alert in five.
+Recall asks how many attacks were detected. 90 / (90 + 10) = 90%. Ten attacks passed without an alert.
+The false positive rate asks how many normal flows raised alerts. 20 / 900 = 2.22%. Specificity is its complement, 97.78%. The denominator here includes all normal flows.
+F1 combines precision and recall through their harmonic mean. The count formula is 2TP / (2TP + FP + FN). Here it gives 180 / 210 = 85.7%. True negatives do not appear in that formula.
+#Choose a metric for a decision
+An analyst managing a queue cares about precision and alert count. A team reviewing missed incidents cares about recall. A model comparison should report both and identify the threshold used.
+?Of the false positive rate and the fraction of alerts that are false, which equals 20 / 110?
+~
+When attacks are rare
+Keep sensitivity at 90% and use a hypothetical false positive rate of 1%. Compare two environments of 100,000 flows each. Only the proportion of attacks changes.
+|Outcome|10% attacks|0.1% attacks
+|Actual attacks|10,000|100
+|True alerts|9,000|90
+|False alerts|900|999
+|Precision|90.9%|8.3%
+The second environment produces 1,089 alerts. Only 90 are true. This base-rate effect explains why a benchmark with many attacks can give an optimistic impression of analyst workload.
+#Choose an operating point
+A lower threshold admits more alerts. On fixed scores, recall can only rise or stay equal. Precision often falls, though individual steps may vary. Plot recall against false positive rate to obtain an ROC curve. ROC-AUC measures ranking across thresholds, with ties receiving half credit.
+A precision-recall curve shows alert quality against coverage. Its random-ranking baseline reflects the positive fraction. For rare attacks, inspect this curve and the actual number of alerts at plausible operating points.
+#Are scores probabilities?
+Calibration asks whether around 70% of cases scored near 0.70 are truly positive. Check this on representative held-out data. Class weighting and changes in prevalence can make a useful ranking poorly calibrated. Avoid describing a score as certainty.
+?With capacity for 200 reviews, can the second environment's 1,089 alerts all receive individual review? What should be measured next?
+~
+Designing a fair experiment
+Consider an illustrative test of 100 flows, including 20 attacks. A team compares three alert thresholds. Lowering the threshold catches more attacks but can increase the number of false alarms.
+|Experiment|Accuracy|Recall
+|High threshold|92%|65%
+|Middle threshold|94%|85%
+|Low threshold|88%|95%
+#Explain the apparent contradiction
+At the middle threshold the system catches 17 attacks and raises three false alarms. Lowering it catches 19 but raises eleven false alarms. Two additional detections cost eight more reviews of benign activity. Choose a threshold on validation data before measuring the final test result.
+Stratification keeps label proportions similar. It does not ensure independent sessions or hosts. Related records can land on both sides. The official split offers a useful separate benchmark. Neither experiment establishes performance on a campus network.
+#Tune without spending the test set
+Within training data, divide examples into folds. Train on all but one and validate on the remaining fold, rotating the held-out fold. Fit transformations afresh each time. Use grouped folds for related sessions or forward validation for time-ordered data.
+Compare maximum depth, minimum leaf size and features per split. High training performance with weak validation performance suggests overfitting. Poor performance on both may indicate underfitting, weak inputs or noisy labels. Freeze choices before the final test.
+?Why is a fixed random seed useful even though it cannot prevent related examples from crossing a split?
+~
+From a record to a dashboard
+A student opens a prototype dashboard and requests a sample. The application can draw a stored flow from the held-out rows and return a prediction. Following the data through the system clarifies what the demonstration proves.
+@Flow record|FastAPI|Saved pipeline
+#The prediction contract
+An API defines how software components exchange information. A prediction request should identify the expected fields, types and units. Validate missing fields, non-finite numbers and impossible counts. Treat malformed records as input errors. Silently substituting normal can hide a broken feed.
+The saved pipeline applies the fitted transformations and classifier. The decision layer compares the score with a threshold. A useful response carries a class, score, threshold and model version. The ground truth, when available for evaluation, stays separate from the prediction inputs.
+#What the viewer sees
+A dashboard can send records to a prediction API. Display the known label separately from the model decision so students can identify errors.
+#Inference and evaluation
+Inference produces a prediction. Evaluation requires trusted labels for comparison. An unlabeled feed can show alert frequency, missing fields and latency. It cannot directly reveal accuracy. Repeated dashboard samples from a saved test set provide demonstrations of the same experiment.
+?A dashboard shows 98% of flows predicted normal. What would you need to calculate its accuracy?
+~
+Keeping a detector useful
+After a semester break, the share of unknown services rises. Alerts double. Before concluding that threats increased, investigate whether traffic, collection, or model behaviour changed.
+#Three checks in order
+First inspect sensor health. Compare packet drops, exporter versions, missing fields and clock alignment. A change from seconds to milliseconds multiplies durations by 1,000 even though users behave exactly as before.
+Next inspect data drift, a change in input distributions. A new lecture platform can alter packet sizes. Concept drift is a change in the relationship between features and labels. Establishing that distinction requires reliable outcomes.
+Finally inspect reviewed cases. Sampling only alerts gives little evidence about missed attacks. Include authorized samples of non-alerted traffic and document delays in obtaining trustworthy labels.
+#Explaining a prediction
+Impurity importance summarizes how much splits on a feature reduced impurity. Features with many distinct values can receive undue credit. Permutation importance measures how a chosen validation score changes when a column is shuffled. Correlated fields can mask each other's importance. Neither establishes causation. [4]
+#Responsible operation
+Restrict access to records, retain only needed fields and use trusted model artifacts. Keep compatible versions of the extractor, pipeline and threshold together. Evaluate replacements on a separate period and retain a rollback option. Route consequential decisions to human review.
+?An exporter update coincides with a thousandfold increase in duration. Which check comes before retraining?
+~
+Viva and case study
+A department wants to demonstrate the model during an open day. It has labeled benchmark rows, no authorized live feed and space for only ten examples on screen. Prepare a two-minute explanation using the evidence in this book.
+#A defensible opening
+"Our demonstration classifies recorded network flows. Each row summarizes a conversation through features such as duration and byte counts. We compare a linear baseline with a forest and assess the mistakes on held-out examples. The model flags records for review. We have not measured its performance on this campus."
+#Questions an examiner might ask
+Why keep logistic regression? It provides a simple learned baseline. If a forest yields only a small improvement, its memory use and explanation costs may outweigh that gain.
+Why show incorrect predictions? A false positive illustrates investigation cost. A false negative shows what the detector misses. Select examples from all four confusion-matrix cells and label the selection as illustrative.
+Why would ten correct examples be insufficient? A tiny demonstration has high sampling variability. Hand-picked examples also introduce selection bias. Use the complete held-out evaluation for performance claims.
+What would make this a live NIDS? Authorized collection, consistent flow assembly, compatible feature windows, timely inference and a review process. Each stage needs separate validation.
+#Independent exercise
+A test contains 500 flows, including 40 attacks. The system flags 50 records and misses 8 attacks. Reconstruct all four cells. Compute precision, recall and accuracy. Explain which result best predicts the share of useful alerts.
+?Write a one-sentence project claim that names the dataset, prediction unit, model and evaluation split.
+~
+Answer key / Foundations
+#01   Shared addresses
+No. Match timestamped address translation records and port mappings with internal address assignments. Authentication evidence can help connect a device to an account. Even that may leave the user's identity uncertain.
+#02   Protocols
+UDP has no TCP handshake. A browser could be using QUIC. Interpret the transport protocol before applying connection-state rules.
+#03   Partial flows
+Only 300 destination bytes have arrived. The first three packets total 500 bytes. Dividing by 0.50 seconds gives 1,000 bytes per second. The identical final rate is a coincidence.
+#04   Security goals
+The unauthorized read compromises confidentiality. Integrity would also be affected if the record were improperly changed.
+#05   Sensor location
+The transfer may stay within one internal segment, or the monitoring path may have dropped the relevant packets. Check routing and capture health.
+#06   Baselines
+An authorized job may move more data than the baseline anticipates. Check schedules and endpoints before changing the baseline.
+#07   Family coverage
+Compute recall separately for each attack family and show its sample count. A family absent from testing has unknown recall.
+#08   Missing history
+Zero means a measured absence. Missing means nobody measured it. Substituting zero may send a record down an inappropriate tree branch.
+#09   Model selection
+The reused test set now functions as validation data. Reserve independent examples to assess the final selection.
+~
+Answer key / Models
+#10   Encoding
+The classifier associates each input position with a specific learned meaning. A new column can shift every later feature or break the input shape.
+#11   Logistic regression
+The score 0.690 falls below 0.75, so the decision becomes normal. Only the operating threshold changed.
+#12   Trees
+The weighted child impurity remains 0.50. The improvement is zero.
+#13   Forests
+The average of identical scores is the same score. Diversity matters because correlated mistakes survive averaging.
+#14   Alert quality
+20 / 110 is the false discovery proportion, or one minus precision. The false positive rate uses all 900 normal flows as its denominator.
+#15   Review capacity
+The queue exceeds capacity by 889. Compare precision and recall at a capacity of 200 reviews, including the number of missed attacks.
+#16   Reproducibility
+A seed helps recreate the same partition under the same conditions. Independence depends on how examples are grouped.
+#17   Accuracy
+Obtain trusted labels for the same records. Divide the number of matching predictions by the total number evaluated.
+#18   Exporter changes
+Verify units and schema against known samples. Repair the data contract before assessing whether learning needs to change.
+#19   Case study
+TP = 32, FN = 8, FP = 18 and TN = 442. Precision is 32/50 = 64%, recall is 32/40 = 80% and accuracy is 474/500 = 94.8%. Precision answers the queue question. A sample study plan would evaluate a random forest on UNSW-NB15 flows using the official test partition.
+~
+Sources and further study
+Select a title to open the source. Numerical teaching examples are illustrative unless identified as dataset statistics.
+!1   NIST SP 800-94 / Intrusion detection and prevention|https://csrc.nist.gov/pubs/sp/800/94/final
+Use the network and host sensor chapters for terminology, architecture and deployment trade-offs. This is a historical guide published in 2007.
+!2   UNSW Canberra / The UNSW-NB15 dataset|https://research.unsw.edu.au/projects/unsw-nb15-dataset
+Consult the dataset description, feature definitions and original research by Nour Moustafa and Jill Slay. Distinguish the full collection from the two prepared benchmark partitions.
+!3   Scikit-learn / Preprocessing data|https://scikit-learn.org/stable/modules/preprocessing.html
+!4   Scikit-learn / Ensembles and random forests|https://scikit-learn.org/stable/modules/ensemble.html
+Review bootstrap samples, feature subsampling and how tree probabilities are combined.
+!5   Scikit-learn / Classification metrics|https://scikit-learn.org/stable/modules/model_evaluation.html
+Compare averaging conventions, threshold curves and the definitions of precision, recall and F-measures.
+!6   IETF RFC 9293 / Transmission Control Protocol|https://www.rfc-editor.org/rfc/rfc9293.html
+!7   Scikit-learn / Common pitfalls and data leakage|https://scikit-learn.org/stable/common_pitfalls.html

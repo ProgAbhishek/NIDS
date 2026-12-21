@@ -1,0 +1,179 @@
+Before your first packet
+Your phone shows full Wi-Fi bars, but a lecture video will not play. The bars describe the radio link to a nearby access point. The video still has to travel through your provider and across other networks. A strong first link cannot guarantee the whole journey.
+path|Phone|Wi-Fi router|Provider|Video server
+Follow a request from left to right. Replies travel back toward the phone, sometimes along a different route.
+A device is a participant in the network. The phone acts as a client when it requests a video. A server is software that answers requests, or the machine running it. One machine can play both roles. Your home router often combines a wireless access point, a local switch and a gateway in one box.
+Bits, bytes and waiting
+A bit is a zero or one. Eight bits form a byte. Using decimal units, a 10 MB file contains 80 megabits. At a steady 20 megabits per second, the ideal transfer takes 80 / 20 = 4 seconds. Protocol overhead and other traffic add time. Latency is the delay before information arrives. A long delay can make a call frustrating even when large files download quickly.
+Read the diagrams before the equations. Each chapter pairs a lesson with an example. All scenarios and their measurements are illustrative unless a source is named.
+~
+Finding the college portal
+Mira types the college portal's name into her browser. Think of the domain name as a contact saved in her phone. A DNS resolver helps her find a current number. Once she has the address, she can contact the website directly.
+seq|Browser|DNS resolver|Web server|01 Which IP address?|10 203.0.113.8|02 Open connection to port 443|20 Reply to port 51000
+Read downward for time. DNS answers a naming question. The web request travels to a different service.
+The browser may reuse a cached answer. That is why a short recording can show a successful visit with no DNS request. The example uses an address reserved for documentation. A real website may have several addresses, and one address may serve many websites.
+Why the temporary port matters
+Imagine two browser connections to the same server. One uses local port 51000 and another uses 51001. The operating system uses the endpoints and protocol to deliver returning bytes to the correct socket, a software endpoint for communication. A port is a number, not a physical hole in the computer.
+At home, IPv4 addresses such as 192.168.1.10 are often private. Translation at the router maps outbound connections to a public address and port. IPv6 uses much larger addresses, but the idea of addressing a destination stays the same.
+~
+A receipt for delivered bytes
+A student submits an assignment. The browser must deliver the file in order even if part of it arrives late. TCP numbers the bytes so the receiver can tell the sender which byte it expects next. Acknowledgement works a little like signing for numbered pages.
+seq|Laptop|Portal|01 SYN   start at 100|10 SYN + ACK   expect 101|01 ACK   ready|01 Data   bytes 101 to 200|10 ACK   expect 201
+This simplified exchange tracks the laptop's sequence numbers. The portal also has its own sequence space.
+The initial SYN consumes one position. The next 100 bytes run from 101 through 200 inclusive. An ACK of 201 means all earlier bytes in this stream have arrived in order. If a gap persists, the sender can send missing bytes again. Retransmissions can therefore reflect weak Wi-Fi.
+What a receipt cannot establish
+The transport layer can deliver the bytes even if the portal later rejects the file for exceeding a size limit. The student needs the application's submission confirmation. That distinction explains why a network trace and an application log can tell different stories.
+For a live audio call, late speech may be useless. An application using UDP can choose to skip late audio. A file transfer built on UDP would need its own reliability mechanism. The transport alone does not determine what the application guarantees.
+~
+One second of a download
+A weather app requests a forecast and receives two pieces of data. Below is the packet table from the lesson drawn as a timeline. Downward arrows carry requests and upward arrows carry replies. The numbers beside them give byte counts.
+time
+The distance between events represents elapsed time. The last gap lasts twice as long as either earlier gap.
+Start with the top lane. The client sends 100 bytes twice, so source bytes total 200. Read the bottom lane for 300 + 500 = 800 returning bytes. This asymmetry is ordinary for a small question with a large answer. For a photo upload the larger direction might reverse.
+Two averages that answer different questions
+Average packet size divides bytes by packets. Across all four packets that gives 1,000 / 4 = 250 bytes per packet. Throughput divides bytes by elapsed seconds. Here it is 1,000 / 1 = 1,000 bytes per second. Write the unit after each result to keep the two ideas apart.
+Suppose the exporter closes a record after 0.4 seconds of silence. The final half-second gap now starts a new record. The network has carried the same data, yet the model sees two rows. This is why a flow definition belongs in an experiment report.
+~
+The missing exam paper
+A lecturer stores tomorrow's exam in a shared folder. A permissions mistake lets the whole department read it. A monitor records a large download, but several explanations fit that observation. Work backwards from the harm you want to verify.
+tree|Exam folder event|Early disclosure|Changed questions|Portal unavailable|Confidentiality|Integrity|Availability
+The branches represent three possible harms. More than one can occur during a single incident.
+For disclosure, compare the reader's account and access time with the release policy. For integrity, compare the approved version with the current version and examine edit history. For availability, check whether authorized users could retrieve the file when required.
+Why context changes priority
+Imagine the same 5 MB transfer at 08:59 and 09:01 when release is scheduled for 09:00. The sizes and protocols may be identical. One request could require urgent review while the other is routine. Confirm the clocks use the same time zone before drawing that conclusion.
+A good alert record separates observation from interpretation. Write that an account retrieved a file at a recorded time, identify which policy may apply, and list the evidence still missing. Avoid attributing intent to the account owner based on a flow.
+~
+What the hallway camera misses
+Imagine a camera facing a library entrance. It records people entering and leaving. Someone moving a book between two desks may never cross its field of view. A sensor at a network gateway has a similar limitation.
+net
+The solid path carries traffic. The dotted branch carries a copy. A local printer exchange can stay below the gateway.
+A laptop printing to a nearby network printer can use the local switch alone. Accessing a remote library catalogue crosses the gateway. If only the gateway uplink is mirrored, the sensor may see the catalogue connection but miss the print job entirely.
+How to choose evidence
+For the question "Which external service did this laptop contact?", gateway metadata plus address mappings may suffice. For "Which application printed this page?", authorized print-server records or host logs are more useful. For "Was printing allowed?", consult policy as well.
+A mirror can also lose copies. If two busy directions each deliver 700 Mb/s to a mirror with a 1,000 Mb/s output, demand exceeds capacity by 400 Mb/s. Production traffic might continue normally while the monitoring record becomes incomplete.
+~
+The midnight backup
+Every night at midnight, a library copies its catalogue to remote storage. On Friday the backup moves to 14:00. A detector trained on daytime usage flags the transfer. Is the librarian seeing an incident or a schedule change?
+bars|Monday|18|Tuesday|22|Wednesday|20|Thursday|26|Friday|300
+Outbound MB during the same afternoon hour on five days. Friday is unusual relative to these observations.
+A signature detector might look for a specific known pattern and find none. An anomaly detector comparing Friday with earlier afternoons would see a large deviation. A supervised model might recognize the destination service and duration as typical of backups. The three outputs answer different questions.
+A baseline needs a comparison group
+The four earlier hours average (18 + 22 + 20 + 26) / 4 = 21.5 MB. Friday is about fourteen times that mean. Four observations offer little evidence about month-end activity. Compare other backup windows and check the job log before changing a rule.
+A practical review asks whether the approved job ran, the destination matched its configuration and the volume agreed with the backup report. A matching schedule supports the explanation. A matching time alone is weak evidence.
+~
+A label is a teaching aid
+Imagine learning to sort mail from envelopes that a teacher has already marked. If the marks remain visible in the exam, a perfect score tells us little. A dataset's answer columns play the same role.
+tree|Example records|Normal browsing|DoS record|Worm record|Label 0|Label 1|Label 1
+The two attack families share a binary label. Neither family name belongs among the inputs.
+Consider a registration portal that slows down during enrollment. A denial-of-service incident and thousands of legitimate students can both produce high traffic. A lab can label its planned events using a controlled schedule. In real operations, analysts might need service logs, capacity data and incident reports to establish a cause.
+Why keep the family name separately?
+Suppose a test has 990 examples from one family and 10 from another. A detector catches 980 from the large family and none from the small one. Overall attack recall is 980 / 1,000 = 98%. The smaller family's recall is 0 / 10 = 0%. Both numbers are true.
+Small samples also make rates unstable. Catching one more case in the small family moves its recall by ten percentage points. Always print the number of examples alongside a per-family percentage.
+~
+What a sensor remembers
+A campus timetable app checks for changes every few minutes. A single request is tiny. Ten requests in quick succession tell a different story about frequency. Some features describe one flow and others summarize its neighbours.
+window
+In this teaching example the window includes the current request and the four preceding events. Three of the five concern the timetable.
+A rolling window works like a short memory. When a new event arrives, the oldest leaves. If a timetable request leaves and an unrelated event enters, the count drops from three to two. A count of recent events differs from a count over the last minute when traffic speeds up.
+Read the unit before comparing
+A delay recorded as 0.050 seconds is also 50 milliseconds. A model expecting seconds may receive a value a thousand times too large if those units are confused. Jitter describes variation in timing. A regular 50 ms spacing and gaps of 10, 90, 10 and 90 ms have the same mean but very different regularity.
+The five-event window illustrates the principle only. A compatible exporter needs each field's actual grouping, order and history length. A brand-new sensor with no history should flag that limitation before supplying context features.
+~
+Learning from practice exams
+Think of training as studying worked problems, validation as taking a mock exam and testing as sitting the final. If you revise answers every time you see the final paper, the score stops measuring performance on unfamiliar questions.
+split
+An illustrative split of 100 independent records. The proportions are a teaching choice, separate from the UNSW partitions.
+For a network example, imagine each row records duration, sent bytes and received bytes. Those three measurements are features. Its known outcome is the label. A model's parameters are values adjusted during learning. A hyperparameter, such as maximum tree depth, controls how learning proceeds.
+What should be kept together?
+A student starts one long video conference. The exporter breaks it into thirty records. Randomly mixing those records can give the model examples of the same call during study and examination. If the goal is performance on new calls, assign the whole call to one partition.
+With 100 rows, an 80% score on ten test rows means eight correct predictions. A single changed decision moves accuracy by ten percentage points. A larger independent sample makes the estimate more useful. More fragments of the same call may add little independent evidence.
+~
+The recipe must travel too
+A bakery uses a measuring cup marked in grams. A second branch uses ounces. Sending only the recipe leaves room for a serious mistake. In machine learning the fitted preprocessing steps define the measurement system the classifier expects.
+prep
+Only the training branch learns the mean. The same fixed transformation is reused for a future observation.
+For training values 2 and 4, the mean is 3. Subtract it to get -1 and +1. Square both differences and average them to get 1. The square root is the population standard deviation, also 1. The standardized value of 6 is three standard deviations above the training mean.
+What happens to a new service?
+Suppose an encoder learned two columns, web and mail. Web maps to [1, 0] and mail maps to [0, 1]. With unknown categories ignored, an unfamiliar service maps to [0, 0]. The vector has the correct length but no active service indicator. Track how often this happens.
+Missing values require a separate decision. If a duration measurement failed, zero might mean an actual instantaneous observation. A training-derived replacement plus a missingness indicator can preserve that distinction. Compare choices on validation data and record which population is lost if incomplete rows are excluded.
+~
+How a score becomes a decision
+A college mail filter scores incoming messages. A message just above a review threshold goes into a queue. Move the threshold and the same message may reach the inbox. A flow classifier uses a similar separation between scoring and action.
+curve
+The horizontal axis is the weighted sum z. At zero the score is 0.50. At 0.8 the curve reaches approximately 0.69.
+A weighted sum combines measurements after multiplying each by a learned coefficient. The intercept is the starting value. In the lesson's model, start at -2, add 1.6 for duration, then 1.2 for the service. A positive total puts the point to the right of zero.
+Odds in everyday language
+If 3 out of 4 reviewed messages are unwanted, the fraction is 0.75. The odds are 3 to 1 because three are unwanted for each one wanted. Divide the probability by its complement to obtain 0.75 / 0.25 = 3. Logistic regression takes the natural logarithm of these odds to produce an unrestricted linear scale.
+At z = 0 the odds are equal. Far to either side the curve flattens, so adding one to a very large score changes the output little. This is why a coefficient cannot be read as a fixed percentage-point change.
+~
+A decision you can trace
+A help desk sorts support tickets by asking simple questions. A decision tree does the same with measurements. Imagine ten labeled network sessions with a candidate cutoff of two seconds. The counts below are deliberately small enough to check by hand.
+fork
+The two children contain all ten parent records exactly once. A short session reaches the left leaf in this example.
+A new session lasting 1.5 seconds answers yes. One of the five examples in the left leaf was an attack, so the unweighted leaf estimate is 1 / 5 = 0.20. A three-second session goes right, where the estimate is 4 / 5 = 0.80. These are teaching counts, not a recommended detection rule.
+Why purity matters
+Imagine drawing a label from a bag, replacing it and drawing again. At a balanced node the chance of two different labels is 0.5 x 0.5 in one order plus the same in reverse, or 0.50. At the left leaf it is 0.2 x 0.8 + 0.8 x 0.2 = 0.32. This gives an intuitive meaning to Gini impurity.
+A cutoff can look convincing through luck. A duration of 1.99 seconds and one of 2.01 seconds fall on opposite sides despite being very similar. Validation tests whether the distinction survives new examples.
+~
+Three reviewers, one record
+Three teaching assistants review the same assignment after studying different sets of examples. Two are barely convinced the solution is incorrect. One is quite confident it is correct. A vote discards how close the first two judgments were.
+forest
+Read each branch as a different tree estimating the attack class for the same input. All three outputs contribute equally.
+Add 0.51, 0.52 and 0.05 to get 1.08. Divide by three to get 0.36. At 0.50 the resulting decision is normal. This averaging rule explains a detail that the phrase "majority vote" can hide.
+How different are the trees?
+Imagine four training cards A, B, C and D. Draw one card, record it, replace it and repeat four times. The chance of missing A on one draw is 3/4. Missing it on all four has probability (3/4) raised to the fourth power, about 31.6%. A different draw can repeat A several times.
+Even when trees share many training rows, different candidate features can lead to different first questions. One tree may start with duration and another with packet count. If every input reflects the same faulty clock, however, many trees can inherit the same error.
+~
+Reading a confusion matrix
+A residence hall alarm sounds 110 times. Investigators confirm that 90 alarms correspond to genuine events. Reviewing independent logs uncovers ten additional incidents that never triggered an alarm. This is the same arithmetic as the flow example.
+matrix
+Read across the attack row to measure coverage. Read down the alert column to measure the quality of the queue.
+Start with the real attacks. Ninety received alerts and ten were missed. Their total is 100. Recall is 90 out of those 100. Now start with the alerts. Ninety are correct and twenty are false. Precision is 90 out of those 110. The numerator stays fixed while the question changes the denominator.
+A memory trick
+Positive means the detector raised an alert. Negative means it stayed quiet. True and false describe whether the decision was correct. A false negative therefore means a missed attack. A true negative is a correctly ignored normal flow.
+If you review only triggered alarms, you can estimate precision from a representative sample of those alarms. You cannot count all missed events that way. That requires a separate way of establishing which unflagged records were attacks. This is why an alert-only dashboard cannot supply reliable recall.
+~
+The price of an alert
+A small support team has time for 200 investigations a day. In a quiet network, only one flow in a thousand is an attack. Even a low false positive rate can fill the day with cases that turn out to be harmless.
+queue
+Each bar shows the composition of alerts, scaled to 100%. The two populations have the same recall and false positive rate.
+At five minutes per review, 1,089 alerts require 5,445 minutes, or 90 hours and 45 minutes of work. An allowance of 200 reviews leaves 889 alerts waiting. This estimate assumes one review per flow. Grouping related alerts can reduce work, but an incident-level queue then needs its own evaluation.
+Try a smaller threshold exercise
+Four flows have scores 0.90, 0.70, 0.55 and 0.20. The first and third are attacks. At 0.80 only the first triggers. Precision is 1/1 and recall is 1/2. At 0.50 the first three trigger. Precision becomes 2/3 and recall becomes 2/2.
+There is no universal best cutoff. Decide how many missed events and unnecessary investigations are tolerable. Compare candidate thresholds on validation data, then measure the selected policy once on the final test.
+~
+The same student in both exams
+Imagine grading handwriting recognition. One experiment uses new pages written by students already represented in training. Another uses work from entirely new students. Both are legitimate experiments. They answer different questions.
+fold
+Letters identify calls. Repeated letters represent fragments of one call. The lower partition tests an unseen call.
+For a network detector, decide whether the goal is another record from familiar traffic, an unseen device or a future time period. Each goal suggests a different partition. An official benchmark supports comparison with other work using that partition. Verify its properties before calling it a test of unseen devices.
+A three-fold rehearsal
+Divide the training calls into groups A, B and C. Train on B and C, validate on A. Then validate on B using A and C, and finally on C using A and B. If recall is 90%, 80% and 70%, the unweighted mean is 80%. The spread deserves attention because one group is harder.
+If the groups have different numbers of attacks, this mean can differ from recall computed after pooling all predictions. Report how the summary was obtained. Keep the external test separate throughout selection.
+~
+What happens after a click?
+Mira presses a button to classify a stored example. Her browser displays an attack score. The trained forest may be running in a different process on the same computer. An application programming interface (API) defines how the two pieces communicate.
+seq|Dashboard|API|Pipeline|01 Submit flow fields|12 Validate and transform|21 Return score 0.69|10 Show review decision
+The score is illustrative. A response can arrive immediately even when the underlying traffic was recorded years ago.
+The frontend is the part the student sees. The backend checks requests and coordinates computation. A saved pipeline bundles learned preparation steps with the classifier. Loading that pipeline avoids training hundreds of trees again on each click.
+What if something goes wrong?
+Imagine the duration field contains the text "unknown" where the contract requires a number. A useful error names the field and expected type. The interface can then show that no prediction was made. A default green badge would misleadingly suggest successful analysis.
+A batch request groups many records into one exchange. It can reduce repeated communication overhead. Each result still needs a reliable link to its input row so the student can compare the prediction with the right answer.
+~
+The semester change
+On Monday, a college introduces a new video lecture service. The fraction of records with an unfamiliar service rises sharply. At the same time the number of alerts climbs. Which event explains the change?
+drift
+The dashed line marks the rollout. Values are the percentage of records with unfamiliar services, measured once each day.
+First confirm the denominator. Five unfamiliar services among 100 flows means 5%. Five among ten means 50%. Check whether the observed networks, collection hours and exporter version stayed the same. Then inspect representative records from before and after the rollout.
+A test of competing explanations
+If raw durations look normal but processed values jump a thousandfold, check units. If the application inventory shows a new service and measurements agree, the input population may have shifted. Neither observation alone establishes a change in the true error rate.
+Arrange an authorized review of labeled samples from both periods. Compare false alarms on the lecture service with those on unrelated services. If only the former changes, investigate its representation before retraining the entire model. Keep a record of what changed and how the decision was evaluated.
+~
+A complete walk-through
+At the open day, Mira chooses a stored example. The row describes two seconds of traffic, 200 bytes sent and 800 received. Its service indicator is one. For this final exercise use an invented model with a training mean of one second and a standard deviation of half a second.
+path|2 seconds|x = 2|z = 0.8|Score 0.69
+Follow the duration through standardization, the weighted sum and the sigmoid. The service term enters the weighted sum.
+Subtract the training mean and divide by the standard deviation. (2 - 1) / 0.5 = 2. Substitute into the lesson's logistic model. The score before the sigmoid is -2 + 0.8 x 2 + 1.2 x 1 = 0.8. After the sigmoid the result is about 0.69. At a threshold of 0.50 the dashboard raises an alert.
+Now reveal the answer
+The stored label is normal. This is a false positive. The model did exactly what its decision rule specified. A correct implementation can make a classification error. Changing the cutoff to 0.75 fixes this example but may miss other attacks. Test that trade-off on validation records.
+Explain the result in your own words. Identify the measured inputs, learned quantities, chosen threshold and independently supplied label. If you can separate those four ideas, you can explain the core of this project without relying on the dashboard.
