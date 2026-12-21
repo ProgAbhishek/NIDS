@@ -1,6 +1,6 @@
 # Network Intrusion Detection System (NIDS)
 
-**UNSW-NB15 · Python · scikit-learn · FastAPI**
+**UNSW-NB15 · Python · scikit-learn · FastAPI · React · TypeScript**
 
 NIDS classifies recorded network flows as **normal** or **attack**. It compares logistic regression and random forest on UNSW-NB15, then saves the selected classifier together with its preprocessing steps. It works offline on flow records.
 
@@ -38,6 +38,25 @@ Invoke-RestMethod "$api/predict" -Method Post -ContentType "application/json" -B
 The API flags scores of 0.50 or higher for review. An unfamiliar category sets `unknown_category` to true. Invalid input returns HTTP 422. The service keeps the last 1,000 decisions in `backend/history.sqlite3` without storing raw inputs. It has no authentication and is intended for localhost only. Stop it with Ctrl+C.
 
 Run `.venv\Scripts\python.exe tests/verify_api.py` after the full evaluation workflow to compare the API with 1,000 saved scores. The test uses a temporary database and a separate local port.
+
+## Open the dashboard
+
+Leave FastAPI running on port 8000. In a second terminal at the project root, use Node.js 22.19 or later and run the following commands. Run `npm ci` only on first setup or after dependency changes.
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open [NIDS](http://127.0.0.1:5173). Vite forwards requests to the local API. The overview shows benchmark results for the full test set or unseen inputs. Hover over the chart to inspect other thresholds. The classifier still uses 0.50.
+
+- **Analyze flow** starts with a synthetic example. Load a labeled test sample or edit the fields before submitting.
+- **Batch scan** accepts a CSV with the 42 input fields, up to 1,000 rows and 5 MB. Download the template on that page. Results follow input order.
+- **History** shows up to 1,000 stored decisions. Filter by class and export results before older entries expire.
+- **Model details** lists accepted categories, the model checksum and benchmark metrics.
+
+Run `npm.cmd test` for CSV and chart checks and `npm.cmd run build` to type-check and build. The chart uses aggregated counts from the local evaluation. After evaluating a replacement model, run `python scripts/dashboard_data.py` from the project root before rebuilding. No individual test records are bundled with the dashboard.
 
 ## Reproduce training locally
 
@@ -115,6 +134,7 @@ The forest scored higher on all three validation folds. These figures describe m
 ```text
 data/        Raw CSVs and processed arrays (local only)
 backend/     FastAPI routes, validation and local prediction history
+frontend/    React dashboard, CSV validation and browser-side exports
 notebooks/   Data exploration, preprocessing and model training
 scripts/     Reproducible analysis and training code
 models/      Fitted transformers and selected classifier (local only)
