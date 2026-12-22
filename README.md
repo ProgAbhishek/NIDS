@@ -1,6 +1,10 @@
 # Network Intrusion Detection System (NIDS)
 
-NIDS uses machine learning to flag possible attacks in recorded network traffic. It runs locally and works with saved data. It does not monitor live traffic.
+**[Open the live NIDS dashboard](https://nids-progabhishek.onrender.com)** · Made by Abhishek
+
+NIDS uses machine learning to flag possible attacks in recorded network traffic. You can use it online or run it locally. It does not monitor live traffic.
+
+Try the built-in example on the public dashboard. Use only non-sensitive test data there. Your prediction history stays in the current browser tab.
 
 A network flow is a summary of a connection between two devices. For example, when you download a file, the flow can show how long the transfer took and how many bytes each device sent. NIDS uses 42 details like these to classify each flow as **Normal** or **Attack**.
 
@@ -38,7 +42,7 @@ Open the [dashboard](http://127.0.0.1:5173), select **Analyze flow**, and run th
 
 The [notebooks](notebooks/) show how we explored the [UNSW-NB15 dataset](https://research.unsw.edu.au/projects/unsw-nb15-dataset), prepared the data, trained a Random Forest model with scikit-learn, and tested it.
 
-The [React dashboard](frontend/) sends flow details to the [FastAPI backend](backend/). The backend runs the model, returns the prediction, and saves it in a local SQLite database.
+The [React dashboard](frontend/) sends flow details to the [FastAPI backend](backend/). The backend runs the model and returns the prediction. When you run NIDS locally, SQLite saves your prediction history.
 
 ## Test results
 
