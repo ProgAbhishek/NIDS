@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!backend/*.py
+!backend/requirements.txt
+!scripts/predict.py
+!deploy/model/*
+!frontend/package*.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/src/**
+!frontend/public/**

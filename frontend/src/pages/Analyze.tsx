@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowDownToLine, FileUp, Play, ScanLine, Shuffle } from 'lucide-react'
-import { type Flow, type Result, type Workspace, api, download, message, parseCSV, pct, validate } from '../services/api'
+import { type Flow, type Result, type Workspace, api, download, message, remember, parseCSV, pct, validate } from '../services/api'
 import { Badge, Results } from '../components/Results'
 
 type Props = { data: Workspace; refresh: () => void }
@@ -22,20 +22,24 @@ export function Analyze({data,refresh}:Props) {
         const record = await api<{flow:Flow;actual_label:number}>('sample/random?label='+label)
         setFlow(record.flow); setActual(record.actual_label ? 'Attack' : 'Normal'); setSource('Test sample')
       } else {
-        setResult(await api<Result>('predict',validate(flow,data.info)))
+        const decision = await api<Result>('predict',validate(flow,data.info))
+        setResult(decision)
+        remember(data.info, [decision])
         refresh()
       }
     } catch (e) {setError(message(e))} finally {setBusy(false)}
   }
   return <>
-    <div className="heading"><div><h1>Analyze flow</h1><p>Use an example, load a test record or edit the 42 measurements below.</p></div></div>
+    <div className="heading"><div><h1>Analyze flow</h1><p>Use the example or edit the 42 measurements below. {data.info.tab_history && 'Only submit non-sensitive test data to this public service.'}</p></div></div>
     <section className="card">
       <div className="between"><h2>{source}</h2>
         <div className="flex gap-2 flex-wrap">
+          {data.info.samples_available && <>
           <select className="btn" aria-label="Sample type" disabled={busy} value={label} onChange={e=>setLabel(e.target.value)}>
             <option value="any">Any class</option><option value="normal">Normal</option><option value="attack">Attack</option>
           </select>
           <button className="btn" disabled={busy} onClick={()=>run(true)}><Shuffle/>Load sample</button>
+          </>}
           <button className="btn primary" disabled={busy} onClick={()=>run(false)}><ScanLine/>{busy?'Working…':'Analyze flow'}</button>
         </div>
       </div>
@@ -76,11 +80,16 @@ export function Batch({data,refresh}: Props) {
   }
   async function scan() {
     setBusy(true);setError('')
-    try {setRows(await api<Result[]>('predict/batch',flows));refresh()}
+    try {
+      const decisions = await api<Result[]>('predict/batch',flows)
+      setRows(decisions)
+      remember(data.info, decisions)
+      refresh()
+    }
     catch(e) {setError(message(e))} finally {setBusy(false)}
   }
   return <>
-    <div className="heading"><div><h1>Batch scan</h1><p>Classify up to 1,000 recorded flows in one CSV file.</p></div>
+    <div className="heading"><div><h1>Batch scan</h1><p>Classify up to 1,000 recorded flows in one CSV file. {data.info.tab_history && 'Only submit non-sensitive test data to this public service.'}</p></div>
       <button className="btn" onClick={()=>download([data.example],'nids-template')}><ArrowDownToLine/>Download template</button></div>
     <section className="card">
       <input type="file" className="hidden" accept=".csv" aria-label="Flow CSV" ref={input} onChange={e=>{select(e.target.files?.[0]);e.target.value=''}}/>

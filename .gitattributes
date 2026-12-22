@@ -2,3 +2,5 @@
 *.png binary
 *.py text eol=lf
 *.ipynb text eol=lf
+deploy/model/*.csv text eol=lf
+*.joblib binary

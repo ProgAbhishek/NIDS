@@ -60,8 +60,8 @@ function App() {
     <aside className={open?'opened':''}>
       <a className="brand" href="#overview"><svg viewBox="0 0 40 44" aria-hidden="true"><path fill="#637bff" d="M20 1 38 8v13q0 14-18 22Q2 35 2 21V8Z"/><path stroke="white" strokeWidth="3" fill="none" strokeLinejoin="round" d="M7 22h7l4-10 5 19 4-9h6"/></svg>NIDS</a>
       <nav><small>Workspace</small>{pages.map(([key,label,Icon])=><a key={key} href={'#'+key} onClick={()=>setOpen(false)} aria-current={page===key?'page':undefined}><Icon/>{label}</a>)}
-      <small>Resources</small><a href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer"><ExternalLink/>API docs</a></nav>
-      <div className="sideFoot"><Cpu/><div>Random Forest<small>Local model {data && '· v'+data.info.version}</small></div></div>
+      <small>Resources</small><a href={data?.info.tab_history ? '/api/docs' : 'http://127.0.0.1:8000/docs'} target="_blank" rel="noreferrer"><ExternalLink/>API docs</a></nav>
+      <div className="sideFoot"><Cpu/><div>Random Forest<small>{data?.info.tab_history ? 'Hosted model' : 'Local model'} {data && '· v'+data.info.version}</small></div></div>
     </aside>
     <main>
       <header>
@@ -71,13 +71,13 @@ function App() {
         <button className="btn icon" title="Refresh dashboard" aria-label="Refresh dashboard" disabled={loading} onClick={refresh}><RefreshCw className={loading?'animate-spin':''}/></button>
       </header>
       <div className="content">
-        {error && <div className="warn" role="alert">{error} Start FastAPI and refresh. {data && 'Showing the last loaded data.'}</div>}
+        {error && <div className="warn" role="alert">{error} Refresh to retry. {data && 'Showing the last loaded data.'}</div>}
         {!data && !error && <p>Loading dashboard…</p>}
         {data && <>
           {page==='overview' && <Suspense fallback={<p>Loading charts…</p>}><Overview data={data}/></Suspense>}
           {page==='analyze' && <Analyze data={data} refresh={refresh}/>}
           {page==='batch' && <Batch data={data} refresh={refresh}/>}
-          {page==='history' && <><div className="heading"><div><h1>Prediction history</h1><p>Up to 1,000 recent decisions stored on this computer, newest first.</p></div></div><section className="card"><Results rows={data.history}/></section></>}
+          {page==='history' && <><div className="heading"><div><h1>Prediction history</h1><p>Up to 1,000 recent decisions stored {data.info.tab_history ? 'in this browser tab' : 'on this computer'}, newest first.</p></div></div><section className="card"><Results rows={data.history}/></section></>}
           {page==='model' && <Model data={data}/>}
           <footer><ShieldCheck/> Offline flow analysis · No live packet capture</footer>
         </>}

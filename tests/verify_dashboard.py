@@ -24,7 +24,7 @@ console.log('READY ' + server.resolvedUrls.local[0])
 """
 
 
-def exercise(page, url):
+def exercise(page, url, hosted=False):
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
 
@@ -78,7 +78,15 @@ def exercise(page, url):
     assert all(r["prediction"] == single["prediction"] for r in history)
     assert set(history[0]).isdisjoint(fields)
     saved = page.request.get(url + "api/history").json()
-    assert [str(row["id"]) for row in saved] == [r["id"] for r in history]
+    if hosted:
+        assert saved == []
+        visitor = page.context.browser.new_page()
+        visitor.goto(url + "#history")
+        expect(visitor.get_by_text("API connected", exact=True)).to_be_visible()
+        expect(visitor.get_by_text("Your predictions will appear here", exact=False)).to_be_visible()
+        visitor.close()
+    else:
+        assert [str(row["id"]) for row in saved] == [r["id"] for r in history]
 
     # Simulate a connection loss without stopping the user's services.
     pattern = "**/api/model/info"
@@ -92,6 +100,16 @@ def exercise(page, url):
     expect(page.get_by_role("alert")).to_have_count(0)
     assert not errors, errors
     print("Phase 10 passed: single flow, CSV validation, batch, exports, history and recovery.")
+
+
+def check_browser(url, hosted):
+    with sync_playwright() as playwright:
+        channel = os.getenv("NIDS_BROWSER", "msedge" if os.name == "nt" else "chromium")
+        browser = playwright.chromium.launch(channel=channel)
+        try:
+            exercise(browser.new_page(), url, hosted)
+        finally:
+            browser.close()
 
 
 def run(directory):
@@ -113,6 +131,9 @@ def run(directory):
                 time.sleep(0.05)
             else:
                 raise RuntimeError("Test API failed to start")
+            if os.getenv("NIDS_HOSTED") == "1":
+                check_browser(target + "/", True)
+                return
             with subprocess.Popen(
                 ["node", "--input-type=module", "-e", PREVIEW, target],
                 cwd=ROOT / "frontend", stdout=subprocess.PIPE, text=True,
@@ -121,13 +142,7 @@ def run(directory):
                     line = next((s for s in vite.stdout if s.startswith("READY ")), None)
                     if not line:
                         raise RuntimeError("Vite preview failed. Build the frontend first.")
-                    with sync_playwright() as playwright:
-                        channel = os.getenv("NIDS_BROWSER", "msedge" if os.name == "nt" else "chromium")
-                        browser = playwright.chromium.launch(channel=channel)
-                        try:
-                            exercise(browser.new_page(), line.split()[1])
-                        finally:
-                            browser.close()
+                    check_browser(line.split()[1], False)
                 finally:
                     vite.terminate()
         finally:

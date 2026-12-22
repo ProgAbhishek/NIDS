@@ -4,6 +4,7 @@ export type Flow = Record<string, number | string>
 export type Result = { prediction: 'Attack' | 'Normal'; attack_score: number; unknown_category: boolean; record: number }
 export type Decision = Omit<Result, 'record'> & { id: number; time_utc: string; model_hash: string }
 export type Info = {
+  tab_history?: boolean; samples_available?: boolean
   version: string; classifier: string; threshold: number; features: string[]
   categories: Record<string, string[]>; integers: string[]; limits: Record<string, number>
   model_sha256: string; sklearn: string
@@ -31,7 +32,7 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
       if (typeof location[0] === 'number') location[0] = 'Row ' + (location[0] + 1)
       throw new Error(location.join(' / ') + ' — ' + detail[0].msg)
     }
-    throw new Error(typeof detail === 'string' ? detail : 'Cannot reach the NIDS API on port 8000.')
+    throw new Error(typeof detail === 'string' ? detail : 'The NIDS API could not complete this request.')
   }
   return data
 }
@@ -40,7 +41,26 @@ export async function loadWorkspace(): Promise<Workspace> {
   const [info, metrics, history, example] = await Promise.all([
     api<Info>('model/info'), api<Metrics>('metrics'), api<Decision[]>('history?limit=1000'), api<Flow>('sample/example')
   ])
-  return { info, metrics, history, example }
+  return { info, metrics, history: info.tab_history ? tabHistory() : history, example }
+}
+
+// Hosted visitors keep only their decisions in this tab. Never save input flows.
+const historyKey = 'nids.decisions.v1'
+function tabHistory(): Decision[] {
+  const rows = JSON.parse(sessionStorage.getItem(historyKey) ?? '[]')
+  return Array.isArray(rows) ? rows : []
+}
+
+export function remember(info: Info, results: Result[]) {
+  if (!info.tab_history) return
+  const previous = tabHistory()
+  const last = previous[0]?.id ?? 0
+  const time_utc = new Date().toISOString().slice(0, 19).replace('T', ' ')
+  const rows = results.map(({ prediction, attack_score, unknown_category }, index) => ({
+    prediction, attack_score, unknown_category, time_utc,
+    id: last + index + 1, model_hash: info.model_sha256
+  }))
+  sessionStorage.setItem(historyKey, JSON.stringify([...rows.reverse(), ...previous].slice(0, 1000)))
 }
 
 export const pct = (n: number) => (100 * n).toFixed(2) + '%'

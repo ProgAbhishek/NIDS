@@ -31,7 +31,7 @@ def create_app(bundle=BUNDLE, database=ROOT / "backend/history.sqlite3", samples
     fields = schema["features"]
     example = read_flows(bundle / "example.csv", schema).to_dict("records")[0]
     Flow = flow_schema(schema, example)
-    history = History(database)
+    history = History(database) if database is not None else None
     api = FastAPI(
         title="NIDS | Network flow classification", version=schema["version"],
         description="Score recorded UNSW-NB15 flows. An Attack decision is a flag for review.",
@@ -53,7 +53,9 @@ def create_app(bundle=BUNDLE, database=ROOT / "backend/history.sqlite3", samples
 
     @api.get("/model/info")
     def info():
-        return {"classifier": type(model.named_steps["classifier"]).__name__, **schema}
+        return {"classifier": type(model.named_steps["classifier"]).__name__,
+                "samples_available": samples is not None and samples.is_file(),
+                "tab_history": history is None, **schema}
 
     @api.get("/metrics")
     def evaluation():
@@ -67,7 +69,7 @@ def create_app(bundle=BUNDLE, database=ROOT / "backend/history.sqlite3", samples
 
     @lru_cache(maxsize=1)
     def load_samples():
-        if not samples.is_file():
+        if samples is None or not samples.is_file():
             raise HTTPException(503, "Local test.csv is missing. Use /sample/example instead.")
         return pd.read_csv(samples, usecols=fields + ["label"])
 
@@ -86,7 +88,8 @@ def create_app(bundle=BUNDLE, database=ROOT / "backend/history.sqlite3", samples
     def classify(flows):
         frame = pd.DataFrame([flow.model_dump() for flow in flows], columns=fields)
         results = score_flows(frame, model, schema).to_dict("records")
-        history.append(results, schema["model_sha256"])
+        if history is not None:
+            history.append(results, schema["model_sha256"])
         return results
 
     @api.post("/predict", response_model=Prediction)
@@ -101,9 +104,15 @@ def create_app(bundle=BUNDLE, database=ROOT / "backend/history.sqlite3", samples
 
     @api.get("/history")
     def recent(limit: int = Query(20, ge=1, le=1000)):
-        return history.recent(limit)
+        return history.recent(limit) if history is not None else []
 
     return api
 
 
-app = create_app(database=Path(os.environ.get("NIDS_HISTORY_DB", ROOT / "backend/history.sqlite3")))
+if os.getenv("NIDS_HOSTED") == "1":
+    from .hosted import dashboard
+
+    app = dashboard(create_app(bundle=ROOT / "deploy/model", database=None, samples=None),
+                    ROOT / "frontend/dist")
+else:
+    app = create_app(database=Path(os.environ.get("NIDS_HISTORY_DB", ROOT / "backend/history.sqlite3")))
