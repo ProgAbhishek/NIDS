@@ -1,5 +1,6 @@
 """Run from the project root with python -m uvicorn backend.main:app."""
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -105,4 +106,4 @@ def create_app(bundle=BUNDLE, database=ROOT / "backend/history.sqlite3", samples
     return api
 
 
-app = create_app()
+app = create_app(database=Path(os.environ.get("NIDS_HISTORY_DB", ROOT / "backend/history.sqlite3")))

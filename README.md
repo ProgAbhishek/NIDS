@@ -46,6 +46,10 @@ The model correctly classified **88.08%** of 82,332 test flows. It detected **98
 
 Some test flows had the same input values as training flows. On the 73,791 flows with new inputs, accuracy was **87.27%**. See the [model guide](docs/model_card.md) for more details.
 
+## Testing
+
+The [integration tests](docs/testing.md) check predictions, CSV uploads, history and exports using a temporary database.
+
 ## License
 
 The code is available under the [MIT License](LICENSE). The UNSW-NB15 dataset has its own terms of use.
